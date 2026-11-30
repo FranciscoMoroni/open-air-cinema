@@ -10,7 +10,7 @@ if (!fs.existsSync(dataDir)) {
 const dbPath = path.join(dataDir, 'cinema.sqlite');
 const db = new DatabaseSync(dbPath);
 
-db.exec(
+db.exec(`
   CREATE TABLE IF NOT EXISTS registrations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -18,6 +18,6 @@ db.exec(
     seat TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
-);
+`);
 
 module.exports = db;
