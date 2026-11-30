@@ -1,0 +1,24 @@
+{
+  "name": "open-air-cinema",
+  "version": "1.0.0",
+  "description": "Event Registration Web Application",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FranciscoMoroni/open-air-cinema.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/FranciscoMoroni/open-air-cinema/issues"
+  },
+  "homepage": "https://github.com/FranciscoMoroni/open-air-cinema#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10"
+  }
+}
