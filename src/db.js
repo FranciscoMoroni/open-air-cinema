@@ -1,23 +1,17 @@
-﻿const path = require('path');
-const fs = require('fs');
-const { DatabaseSync } = require('node:sqlite');
+﻿const Database = require('better-sqlite3');
+const path = require('path');
 
-const dataDir = path.join(__dirname, '..', 'data');
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
-}
-
-const dbPath = path.join(dataDir, 'cinema.sqlite');
-const db = new DatabaseSync(dbPath);
+const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'cinema.db');
+const db = new Database(dbPath);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS registrations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
-    seat TEXT NOT NULL UNIQUE,
+    seat TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
+  )
 `);
 
 module.exports = db;

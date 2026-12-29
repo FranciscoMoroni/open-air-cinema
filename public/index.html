@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open-Air Cinema Night</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a href="/" class="brand">Campus Cinema</a>
+      <nav style="display:flex;align-items:center;gap:14px;">
+        <a href="#location-box" style="color:var(--paper);text-decoration:none;">Location</a>
+        <a href="#faq-box" style="color:var(--paper);text-decoration:none;">FAQ</a>
+        <a href="/login.html" class="nav-link">Organizer</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <span class="tag">Outdoor Screening</span>
+      <h1 id="event-title">Open-Air Cinema Night</h1>
+      <p id="event-description">Loading event info...</p>
+      <div class="info-strip">
+        <div><span>Date</span><strong id="event-date">-</strong></div>
+        <div>
+          <span>Location</span>
+          <strong>
+            <a
+              id="event-location"
+              href="https://www.google.com/maps/search/?api=1&query=Parque+Eduardo+VII+Lisboa"
+              target="_blank"
+              rel="noopener noreferrer"
+              style="color:inherit;text-decoration:none;"
+              title="Open in Google Maps"
+            >-</a>
+
+          </strong>
+        </div>
+      </div>
+      <p id="countdown" style="margin:14px auto 0;font-family:'Courier New',monospace;font-size:0.9rem;font-weight:700;color:var(--crimson);letter-spacing:0.06em;"></p>
+    </section>
+
+    <main id="booking-box" class="grid">
+      <section class="card">
+        <h2>Register</h2>
+        <p id="form-error" class="error"></p>
+
+        <form id="register-form">
+          <label for="name">Name</label>
+          <input id="name" type="text" placeholder="Your name" required />
+
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="youname@example.com" required />
+
+          <div class="seat-bar">
+            <span>Selected seat:</span>
+            <strong id="seat-label">None</strong>
+          </div>
+
+          <button type="submit" class="btn">Confirm Seat</button>
+        </form>
+      </section>
+
+      <section class="card dark">
+        <h2>Pick a Seat</h2>
+        <p id="availability-badge" style="text-align:center;font-family:'Courier New',monospace;font-size:0.85rem;font-weight:700;color:var(--gold);margin-bottom:10px;"></p>
+        <div class="screen">Screen</div>
+        <div id="seat-grid" class="seat-grid"></div>
+        <div class="legend">
+          <span><i class="dot free"></i> Free</span>
+          <span><i class="dot picked"></i> Selected</span>
+          <span><i class="dot taken"></i> Taken</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Embedded Google Maps box -->
+    <section id="location-box" class="card" style="margin-top:26px;">
+      <h2>Event Location</h2>
+      <div style="border:2px solid var(--ink);overflow:hidden;border-radius:2px;">
+        <iframe
+          src="https://maps.google.com/maps?q=Parque%20Eduardo%20VII,%20Lisboa&t=&z=15&ie=UTF8&iwloc=&output=embed"
+          width="100%"
+          height="260"
+          style="border:0;display:block;"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          title="Parque Eduardo VII, Lisboa Map"
+        ></iframe>
+      </div>
+    </section>
+
+    <section id="faq-box" class="card" style="margin-top:26px;">
+      <h2>Event Info &amp; FAQ</h2>
+
+      <details style="border-bottom:1px dashed #b9a684;padding:10px 0;">
+        <summary style="cursor:pointer;font-family:'Courier New',monospace;font-weight:700;font-size:0.92rem;">
+          What should I bring?
+        </summary>
+        <p style="margin-top:8px;line-height:1.5;font-size:0.92rem;color:#3d262b;">
+          Bring a warm jacket or a blanket (it can get chilly in the evening), plus your digital or printed ticket. Low chairs are provided for all reserved seats.
+        </p>
+      </details>
+
+      <details style="border-bottom:1px dashed #b9a684;padding:10px 0;">
+        <summary style="cursor:pointer;font-family:'Courier New',monospace;font-weight:700;font-size:0.92rem;">
+          How do I get to Parque Eduardo VII?
+        </summary>
+        <p style="margin-top:8px;line-height:1.5;font-size:0.92rem;color:#3d262b;">
+          The easiest way is by Metro to <strong>Marquês de Pombal</strong> (Blue/Yellow line) or <strong>Parque</strong> (Blue line). Paid parking is also available nearby.
+        </p>
+      </details>
+
+      <details style="border-bottom:1px dashed #b9a684;padding:10px 0;">
+        <summary style="cursor:pointer;font-family:'Courier New',monospace;font-weight:700;font-size:0.92rem;">
+          What time should I arrive?
+        </summary>
+        <p style="margin-top:8px;line-height:1.5;font-size:0.92rem;color:#3d262b;">
+          Doors open 30 minutes before the screening so you can check in and find your seats comfortably.
+        </p>
+      </details>
+
+      <details style="padding:10px 0 2px;">
+        <summary style="cursor:pointer;font-family:'Courier New',monospace;font-weight:700;font-size:0.92rem;">
+          What happens if it rains?
+        </summary>
+        <p style="margin-top:8px;line-height:1.5;font-size:0.92rem;color:#3d262b;">
+          In case of heavy rain or strong winds, the screening will be rescheduled and all registered participants will be notified by email.
+        </p>
+      </details>
+    </section>
+
+    <section id="done-box" class="card ticket hidden">
+      <h2>You're In!</h2>
+      <p>Keep your ticket details below:</p>
+      <div id="ticket-info" class="ticket-info"></div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" id="calendar-btn" class="btn" style="background:var(--bordeaux);color:var(--paper);">Add to Calendar (.ics)</button>
+        <button type="button" id="print-btn" class="btn" style="background:var(--gold);color:var(--ink);" onclick="window.print()">Print / Save PDF</button>
+        <button type="button" id="again-btn" class="btn">Register Another</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

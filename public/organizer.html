@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organizer · Open-Air Cinema</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a href="/" class="brand">Campus Cinema</a>
+      <button id="logout-btn" class="btn-outline">Log Out</button>
+    </header>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+        <h2 style="margin:0;">Registered Guests</h2>
+        <strong>Total: <span id="total-count">0</span></strong>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px;">
+        <div style="padding:12px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;text-align:center;">
+          <div style="font-size:0.85rem;opacity:0.75;">Registrations</div>
+          <div id="stat-regs" style="font-size:1.4rem;font-weight:bold;">0</div>
+        </div>
+        <div style="padding:12px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;text-align:center;">
+          <div style="font-size:0.85rem;opacity:0.75;">Seats Booked</div>
+          <div id="stat-seats" style="font-size:1.4rem;font-weight:bold;">0 / 40</div>
+        </div>
+        <div style="padding:12px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;text-align:center;">
+          <div style="font-size:0.85rem;opacity:0.75;">Occupancy</div>
+          <div id="stat-pct" style="font-size:1.4rem;font-weight:bold;">0%</div>
+        </div>
+      </div>
+      <div style="width:100%;height:8px;background:rgba(0,0,0,0.08);border-radius:999px;overflow:hidden;margin-bottom:16px;">
+        <div id="stat-bar" style="width:0%;height:100%;background:currentColor;transition:width 0.3s ease;"></div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search by name, email or seat..."
+          style="flex:1;min-width:200px;margin:0;"
+        />
+        <button id="export-btn" type="button" class="btn-outline" style="white-space:nowrap;">
+          Export CSV
+        </button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Seat(s)</th>
+            <th>Time (UTC)</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr><td colspan="6">Loading...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    let allRegistrations = [];
+    const tableBody = document.getElementById('table-body');
+    const totalCount = document.getElementById('total-count');
+    const searchInput = document.getElementById('search-input');
+    const exportBtn = document.getElementById('export-btn');
+
+    function updateStats() {
+      const TOTAL_CAPACITY = 40;
+      let bookedSeats = 0;
+      for (const r of allRegistrations) {
+        bookedSeats += r.seat.split(',').filter((s) => s.trim()).length;
+      }
+      const pct = Math.min(100, Math.round((bookedSeats / TOTAL_CAPACITY) * 100));
+      document.getElementById('stat-regs').textContent = allRegistrations.length;
+      document.getElementById('stat-seats').textContent = `${bookedSeats} / ${TOTAL_CAPACITY}`;
+      document.getElementById('stat-pct').textContent = `${pct}%`;
+      document.getElementById('stat-bar').style.width = `${pct}%`;
+    }
+
+    function renderTable(list) {
+      totalCount.textContent = list.length;
+
+      if (list.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="6">No matching registrations found.</td></tr>';
+        return;
+      }
+
+      tableBody.innerHTML = '';
+      for (const r of list) {
+        const tr = document.createElement('tr');
+        for (const val of [r.id, r.name, r.email, r.seat, r.created_at]) {
+          const td = document.createElement('td');
+          td.textContent = val;
+          tr.appendChild(td);
+        }
+
+        const actionTd = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = 'Delete';
+        delBtn.style.cssText = 'background:var(--crimson);color:var(--paper);border:1px solid var(--ink);padding:4px 10px;font-family:"Courier New",monospace;font-size:0.78rem;font-weight:700;cursor:pointer;';
+        delBtn.addEventListener('click', () => deleteRegistration(r.id, r.name));
+        actionTd.appendChild(delBtn);
+        tr.appendChild(actionTd);
+
+        tableBody.appendChild(tr);
+      }
+    }
+
+    function getFilteredList() {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) return allRegistrations;
+      return allRegistrations.filter(
+        (r) =>
+          r.name.toLowerCase().includes(q) ||
+          r.email.toLowerCase().includes(q) ||
+          r.seat.toLowerCase().includes(q)
+      );
+    }
+
+    async function deleteRegistration(id, name) {
+      const confirmed = confirm(`Remove registration #${id} (${name}) and free their seat(s)?`);
+      if (!confirmed) return;
+
+      const res = await fetch(`/api/registrations/${id}`, { method: 'DELETE' });
+      if (res.status === 401) {
+        window.location.href = '/login.html';
+        return;
+      }
+      if (!res.ok) {
+        alert('Could not remove registration.');
+        return;
+      }
+
+      allRegistrations = allRegistrations.filter((r) => r.id !== id);
+      updateStats();
+      renderTable(getFilteredList());
+    }
+
+    async function loadList() {
+      const res = await fetch('/api/registrations');
+      if (res.status === 401) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      const data = await res.json();
+      allRegistrations = data.registrations || [];
+      updateStats();
+      renderTable(allRegistrations);
+    }
+
+    searchInput.addEventListener('input', () => {
+      renderTable(getFilteredList());
+    });
+
+    exportBtn.addEventListener('click', () => {
+      const rows = getFilteredList();
+      if (rows.length === 0) return;
+
+      const header = ['ID', 'Name', 'Email', 'Seats', 'Created At (UTC)'];
+      const escapeCsv = (val) => `"${String(val).replace(/"/g, '""')}"`;
+
+      const csvLines = [
+        header.join(','),
+        ...rows.map((r) => [r.id, r.name, r.email, r.seat, r.created_at].map(escapeCsv).join(','))
+      ];
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'open-air-cinema-registrations.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    });
+
+    loadList();
+  </script>
+</body>
+</html>
+
