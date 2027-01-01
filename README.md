@@ -7,7 +7,7 @@ A full-stack web application for registering participants for a single outdoor c
 - **Nuno Monteiro** — Student No. `30014322`
 
 ## Submitted Version
-- **Commit / Release Tag:** `<COMMIT_HASH_OR_TAG>` (update before final submission)
+- **Commit / Release Tag:** `<e4d3d29>` 
 - **Project Report (PDF):** [`docs/report.pdf`](docs/report.pdf)
 
 ---
