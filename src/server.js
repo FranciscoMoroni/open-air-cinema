@@ -1,4 +1,5 @@
-﻿const express = require('express');
+﻿require('dotenv').config();
+const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcrypt');
 const path = require('path');
@@ -7,17 +8,19 @@ const Database = require('better-sqlite3');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+
 const db = new Database(path.join(__dirname, '..', 'cinema.db'));
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS registrations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
-    email TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
     seat TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )
 `);
+
 
 const event = {
   title: 'Open-Air Cinema Night',
@@ -28,8 +31,10 @@ const event = {
   seatsPerRow: 8
 };
 
+
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS_HASH = bcrypt.hashSync(process.env.ADMIN_PASS || 'cinema2026', 10);
+
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -43,12 +48,14 @@ app.use(
 );
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+
 function requireAuth(req, res, next) {
   if (!req.session || !req.session.isAdmin) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   next();
 }
+
 
 app.get('/api/event', (req, res) => {
   const rows = db.prepare('SELECT seat FROM registrations').all();
@@ -59,6 +66,7 @@ app.get('/api/event', (req, res) => {
   }
   res.json({ event, takenSeats });
 });
+
 
 app.post('/api/register', (req, res) => {
   const name = String(req.body.name || '').trim();
@@ -76,6 +84,13 @@ app.post('/api/register', (req, res) => {
     return res.status(400).json({ error: 'Please select between 1 and 6 seats.' });
   }
 
+  
+  const duplicateEmail = db.prepare('SELECT id FROM registrations WHERE email = ?').get(email);
+  if (duplicateEmail) {
+    return res.status(409).json({ error: 'This email is already registered.' });
+  }
+
+  
   const validSeats = new Set();
   for (const row of event.rows) {
     for (let i = 1; i <= event.seatsPerRow; i++) {
@@ -88,7 +103,7 @@ app.post('/api/register', (req, res) => {
     }
   }
 
-  // Check if any selected seat is already taken
+ 
   const existingRows = db.prepare('SELECT seat FROM registrations').all();
   const taken = new Set();
   for (const r of existingRows) {
@@ -100,18 +115,56 @@ app.post('/api/register', (req, res) => {
     }
   }
 
-  const stmt = db.prepare('INSERT INTO registrations (name, email, seat) VALUES (?, ?, ?)');
-  const info = stmt.run(name, email, seats.join(', '));
+  try {
+    const stmt = db.prepare('INSERT INTO registrations (name, email, seat) VALUES (?, ?, ?)');
+    const info = stmt.run(name, email, seats.join(', '));
 
-  res.status(201).json({
+    res.status(201).json({
+      registration: {
+        id: info.lastInsertRowid,
+        name,
+        email,
+        seats
+      }
+    });
+  } catch (err) {
+    if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      return res.status(409).json({ error: 'This email is already registered.' });
+    }
+    res.status(500).json({ error: 'Database error. Please try again.' });
+  }
+});
+
+
+app.get('/api/ticket', (req, res) => {
+  const id = Number(req.query.id);
+  const email = String(req.query.email || '').trim().toLowerCase();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Please enter a valid ticket number.' });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Please enter a valid email.' });
+  }
+
+  const row = db
+    .prepare('SELECT id, name, email, seat, created_at FROM registrations WHERE id = ? AND email = ?')
+    .get(id, email);
+
+  if (!row) {
+    return res.status(404).json({ error: 'No ticket found with that number and email.' });
+  }
+
+  res.json({
     registration: {
-      id: info.lastInsertRowid,
-      name,
-      email,
-      seats
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      seats: row.seat.split(',').map((s) => s.trim()).filter(Boolean)
     }
   });
 });
+
 
 app.post('/api/login', async (req, res) => {
   const username = String(req.body.username || '').trim();
@@ -126,11 +179,13 @@ app.post('/api/login', async (req, res) => {
   res.json({ ok: true });
 });
 
+
 app.post('/api/logout', (req, res) => {
   req.session.destroy(() => {
     res.json({ ok: true });
   });
 });
+
 
 app.get('/api/registrations', requireAuth, (req, res) => {
   const registrations = db
@@ -138,6 +193,7 @@ app.get('/api/registrations', requireAuth, (req, res) => {
     .all();
   res.json({ registrations });
 });
+
 
 app.delete('/api/registrations/:id', requireAuth, (req, res) => {
   const id = Number(req.params.id);
